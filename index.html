@@ -4160,7 +4160,7 @@ Mark Done
       const mimeType = file.type || (extension === 'heic' || extension === 'heif' ? `image/${extension}` : extension === 'png' ? 'image/png' : 'image/jpeg');
       const path = `${currentProfileContactId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
       const { error: uploadError } = await supabaseClient.storage.from('contact-images').upload(path, file, { contentType: mimeType, upsert: false });
-      if (uploadError) { console.error('CONTACT IMAGE UPLOAD FAILED', uploadError); alert('Image upload failed. Check the contact_images storage policies.'); return; }
+      if (uploadError) { console.error('CONTACT IMAGE UPLOAD FAILED', uploadError); alert(`Image upload failed.\nStatus: ${uploadError.statusCode || uploadError.status || 'unknown'}\nName: ${uploadError.name || 'unknown'}\nMessage: ${uploadError.message || String(uploadError)}`); return; }
       const { data, error } = await supabaseClient.from('contact_images').insert({ contact_id: currentProfileContactId, file_name: file.name, storage_path: path, mime_type: mimeType }).select().single();
       if (error) { console.error('CONTACT IMAGE RECORD FAILED', error); await supabaseClient.storage.from('contact-images').remove([path]); alert('The image uploaded but its record could not be saved.'); return; }
       db.contactImages = [data, ...(db.contactImages || [])];
