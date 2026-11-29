@@ -4159,10 +4159,10 @@ Mark Done
       if (!allowed.includes(file.type) && !['heic', 'heif', 'jpg', 'jpeg', 'png'].includes(extension)) { alert('Only HEIC, HEIF, JPG, JPEG, and PNG images are allowed.'); return; }
       const mimeType = file.type || (extension === 'heic' || extension === 'heif' ? `image/${extension}` : extension === 'png' ? 'image/png' : 'image/jpeg');
       const path = `${currentProfileContactId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const { error: uploadError } = await supabaseClient.storage.from('contact_images').upload(path, file, { contentType: mimeType, upsert: false });
+      const { error: uploadError } = await supabaseClient.storage.from('contact-images').upload(path, file, { contentType: mimeType, upsert: false });
       if (uploadError) { console.error('CONTACT IMAGE UPLOAD FAILED', uploadError); alert('Image upload failed. Check the contact_images storage policies.'); return; }
       const { data, error } = await supabaseClient.from('contact_images').insert({ contact_id: currentProfileContactId, file_name: file.name, storage_path: path, mime_type: mimeType }).select().single();
-      if (error) { console.error('CONTACT IMAGE RECORD FAILED', error); await supabaseClient.storage.from('contact_images').remove([path]); alert('The image uploaded but its record could not be saved.'); return; }
+      if (error) { console.error('CONTACT IMAGE RECORD FAILED', error); await supabaseClient.storage.from('contact-images').remove([path]); alert('The image uploaded but its record could not be saved.'); return; }
       db.contactImages = [data, ...(db.contactImages || [])];
       closeModal('contact-image-modal');
       renderContactImagesList(currentProfileContactId);
@@ -4171,7 +4171,7 @@ Mark Done
     async function openContactImage(id) {
       const image = (db.contactImages || []).find(img => img.id === id);
       if (!image || !supabaseClient) return;
-      const { data, error } = await supabaseClient.storage.from('contact_images').createSignedUrl(image.storage_path, 300);
+      const { data, error } = await supabaseClient.storage.from('contact-images').createSignedUrl(image.storage_path, 300);
       if (error) { console.error('CONTACT IMAGE OPEN FAILED', error); alert('Could not open the image.'); return; }
       window.open(data.signedUrl, '_blank', 'noopener');
     }
@@ -4179,7 +4179,7 @@ Mark Done
     async function deleteContactImage(id) {
       const image = (db.contactImages || []).find(img => img.id === id);
       if (!image || !supabaseClient || !confirm('Delete this contact image?')) return;
-      const { error: storageError } = await supabaseClient.storage.from('contact_images').remove([image.storage_path]);
+      const { error: storageError } = await supabaseClient.storage.from('contact-images').remove([image.storage_path]);
       if (storageError) { console.error('CONTACT IMAGE DELETE FAILED', storageError); alert('Could not delete the image.'); return; }
       const { error } = await supabaseClient.from('contact_images').delete().eq('id', id);
       if (error) { console.error('CONTACT IMAGE RECORD DELETE FAILED', error); alert('The image was removed, but its record could not be deleted.'); return; }
