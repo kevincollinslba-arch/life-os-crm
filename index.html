@@ -4158,9 +4158,20 @@ Mark Done
       const extension = (file.name.split('.').pop() || '').toLowerCase();
       if (!allowed.includes(file.type) && !['heic', 'heif', 'jpg', 'jpeg', 'png'].includes(extension)) { alert('Only HEIC, HEIF, JPG, JPEG, and PNG images are allowed.'); return; }
       const mimeType = file.type || (extension === 'heic' || extension === 'heif' ? `image/${extension}` : extension === 'png' ? 'image/png' : 'image/jpeg');
+      if (!file.size) { alert('The selected image has no readable content. Please choose the photo again.'); return; }
       const path = `${currentProfileContactId}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const { error: uploadError } = await supabaseClient.storage.from('contact-images').upload(path, file, { contentType: mimeType, upsert: false });
-      if (uploadError) { console.error('CONTACT IMAGE UPLOAD FAILED', uploadError); alert(`Image upload failed.\nStatus: ${uploadError.statusCode || uploadError.status || 'unknown'}\nName: ${uploadError.name || 'unknown'}\nMessage: ${uploadError.message || String(uploadError)}`); return; }
+      let uploadBody = file;
+      try {
+        if (typeof file.arrayBuffer === 'function') {
+          uploadBody = new Blob([await file.arrayBuffer()], { type: mimeType });
+        }
+      } catch (readError) {
+        console.error('CONTACT IMAGE READ FAILED', readError);
+        alert('The selected image could not be read on this device.');
+        return;
+      }
+      const { error: uploadError } = await supabaseClient.storage.from('contact-images').upload(path, uploadBody, { contentType: mimeType, upsert: false });
+      if (uploadError) { console.error('CONTACT IMAGE UPLOAD FAILED', uploadError); alert(`Image upload failed.\\nStatus: ${uploadError.statusCode || uploadError.status || 'unknown'}\\nName: ${uploadError.name || 'unknown'}\\nMessage: ${uploadError.message || String(uploadError)}`); return; }
       const { data, error } = await supabaseClient.from('contact_images').insert({ contact_id: currentProfileContactId, file_name: file.name, storage_path: path, mime_type: mimeType }).select().single();
       if (error) { console.error('CONTACT IMAGE RECORD FAILED', error); await supabaseClient.storage.from('contact-images').remove([path]); alert('The image uploaded but its record could not be saved.'); return; }
       db.contactImages = [data, ...(db.contactImages || [])];
