@@ -5177,6 +5177,7 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 loginScreen.style.display = session ? 'none' : 'block';
 if (event === 'SIGNED_IN') {
   loginScreen.style.display = 'none';
+  fetchCloudData().then(() => renderAllViews()).catch(err => console.warn('Post-login data refresh failed:', err));
 }
 });
 
