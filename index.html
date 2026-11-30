@@ -2089,28 +2089,22 @@
       return ownerKeywords.some(k => t.includes(k));
     }
 
-    // Auto-clean any existing contacts that were mislabeled as Business Owner
+    // Auto-clean only explicitly non-owner contacts; do not erase a user's manual Business Owner tag.
     function sanitizeContactOwnerTags() {
       let changed = false;
       db.contacts.forEach(c => {
-        const title = (c.title || '').trim();
+        const title = (c.title || '').trim().toLowerCase();
         const tags = Array.isArray(c.tags) ? c.tags : (c.tags ? [c.tags] : []);
-        
-        // If tagged as Business Owner, check if their actual job title is non-owner
-        if (tags.includes('Business Owner')) {
-          if (!isOwnerTitle(title)) {
-            // Remove 'Business Owner' tag from managers/employees
-            c.tags = tags.filter(t => t !== 'Business Owner');
-            changed = true;
-          }
+        const explicitlyNonOwner = ['manager', 'site manager', 'general manager', 'branch manager', 'advisor', 'director', 'supervisor', 'assistant', 'clerk', 'technician', 'estimator'].some(k => title.includes(k));
+        if (explicitlyNonOwner && tags.includes('Business Owner')) {
+          c.tags = tags.filter(t => t !== 'Business Owner');
+          changed = true;
         }
       });
 
       if (changed) {
         saveLocalState();
-        if (supabaseClient) {
-          cloudUpsert('contacts', db.contacts);
-        }
+        if (supabaseClient) cloudUpsert('contacts', db.contacts);
       }
     }
     function formatPhoneNumber(value) {
