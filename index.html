@@ -2070,6 +2070,7 @@
       setupPhoneAutoFormatting();
       loadLocalState(); // 1. Load local saved records first so data never disappears on refresh
       renderAllViews();
+      restoreUiState();
       loadStoredConfig(); // 2. Connect to Supabase and sync
     });
 
@@ -2344,6 +2345,58 @@
     function saveLocalState() {
       localStorage.setItem('lifeos_crm_local_db', JSON.stringify(db));
     }
+
+    // Preserve the current screen and unfinished form while the desktop app is minimized or suspended.
+    const UI_STATE_KEY = 'lifeos_ui_state';
+    function persistUiState() {
+      try {
+        const activeTab = document.querySelector('.tab-content:not(.hidden)')?.id?.replace('tab-', '') || 'homepage';
+        const openModal = document.querySelector('.modal-backdrop:not(.hidden)');
+        const fields = {};
+        if (openModal) {
+          openModal.querySelectorAll('input, textarea, select').forEach(el => {
+            if (!el.id || el.type === 'password' || el.type === 'file') return;
+            fields[el.id] = el.type === 'checkbox' ? el.checked : el.value;
+          });
+        }
+        localStorage.setItem(UI_STATE_KEY, JSON.stringify({
+          activeTab,
+          modalId: openModal?.id || '',
+          fields,
+          savedAt: Date.now()
+        }));
+      } catch (e) {
+        console.warn('UI state save skipped:', e);
+      }
+    }
+
+    function restoreUiState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(UI_STATE_KEY) || 'null');
+        if (!saved || !saved.savedAt || Date.now() - saved.savedAt > 24 * 60 * 60 * 1000) return;
+        if (saved.activeTab) switchTab(saved.activeTab);
+        if (saved.modalId && document.getElementById(saved.modalId)) {
+          openModal(saved.modalId);
+          Object.entries(saved.fields || {}).forEach(([id, value]) => {
+            const el = document.getElementById(id);
+            if (!el || el.type === 'password' || el.type === 'file') return;
+            if (el.type === 'checkbox') el.checked = Boolean(value);
+            else el.value = value;
+          });
+        }
+      } catch (e) {
+        console.warn('UI state restore skipped:', e);
+      }
+    }
+
+    function clearUiState() {
+      try { localStorage.removeItem(UI_STATE_KEY); } catch (e) {}
+    }
+
+    document.addEventListener('input', persistUiState);
+    document.addEventListener('change', persistUiState);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistUiState(); });
+    window.addEventListener('pagehide', persistUiState);
 
     // Navigation Switcher
     function switchTab(tabId) {
@@ -5128,7 +5181,9 @@ const loginError = document.getElementById('login-error');
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
 loginScreen.style.display = session ? 'none' : 'block';
-if (event === 'SIGNED_IN') window.location.reload();
+if (event === 'SIGNED_IN') {
+  loginScreen.style.display = 'none';
+}
 });
 
 loginButton.addEventListener('click', async () => {
