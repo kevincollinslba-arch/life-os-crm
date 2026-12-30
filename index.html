@@ -2690,7 +2690,10 @@
 ${dateTag}
 </div>
 </div>
-<button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5 shrink-0 ml-2" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+<div class="flex items-center gap-0.5 shrink-0 ml-2">
+<button onclick="event.stopPropagation(); openEditTaskModal('${t.id}')" class="text-slate-400 hover:text-blue-400 p-1.5" title="Edit Task"><i class="fa-solid fa-pen"></i></button>
+<button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+</div>
 </div>
 `;
             }).join('');
@@ -2710,7 +2713,10 @@ ${dateTag}
 <span class="inline-block mt-0.5 text-[10px] px-2 py-0.2 rounded font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Completed</span>
 </div>
 </div>
-<button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5 shrink-0 ml-2" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+<div class="flex items-center gap-0.5 shrink-0 ml-2">
+<button onclick="event.stopPropagation(); openEditTaskModal('${t.id}')" class="text-slate-400 hover:text-blue-400 p-1.5" title="Edit Task"><i class="fa-solid fa-pen"></i></button>
+<button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+</div>
 </div>
 `;
             }).join('');
@@ -2744,6 +2750,7 @@ ${dateTag}
 <button onclick="event.stopPropagation(); toggleTaskDone('${t.id}')" class="px-2 py-0.5 bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 rounded text-[10px] font-medium" title="Mark Done">
 Mark Done
 </button>
+<button onclick="event.stopPropagation(); openEditTaskModal('${t.id}')" class="text-slate-400 hover:text-blue-400 p-1.5" title="Edit Task"><i class="fa-solid fa-pen"></i></button>
 <button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
 </div>
 </div>
@@ -2770,7 +2777,10 @@ Mark Done
 <span class="inline-block mt-0.5 text-[10px] px-2 py-0.2 rounded font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Completed</span>
 </div>
 </div>
-<button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5 shrink-0 ml-2" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+<div class="flex items-center gap-0.5 shrink-0 ml-2">
+<button onclick="event.stopPropagation(); openEditTaskModal('${t.id}')" class="text-slate-400 hover:text-blue-400 p-1.5" title="Edit Task"><i class="fa-solid fa-pen"></i></button>
+<button onclick="event.stopPropagation(); deleteTaskRecord('${t.id}')" class="text-slate-500 hover:text-red-400 p-1.5" title="Delete Task"><i class="fa-solid fa-trash"></i></button>
+</div>
 </div>
 `;
             }).join('');
@@ -3290,7 +3300,10 @@ Mark Done
               <input type="checkbox" ${t.status === 'Completed' ? 'checked' : ''} onchange="toggleTaskDone('${t.id}')" class="rounded bg-slate-900 border-slate-700 text-blue-600 focus:ring-0" />
               <span class="${t.status === 'Completed' ? 'line-through text-slate-500' : 'text-slate-200 font-medium'}">${escapeHtml(t.title)}</span>
             </div>
-            ${t.due_date ? `<span class="text-[11px] text-amber-400/90 font-medium">Due ${t.due_date}</span>` : ''}
+            <div class="flex items-center gap-1 shrink-0">
+              ${t.due_date ? `<span class="text-[11px] text-amber-400/90 font-medium">Due ${t.due_date}</span>` : ''}
+              <button onclick="event.stopPropagation(); closeModal('contact-profile-modal'); openEditTaskModal('${t.id}', '${contactId}')" class="text-slate-400 hover:text-blue-400 p-1.5" title="Edit Task"><i class="fa-solid fa-pen"></i></button>
+            </div>
           </div>
         `).join('');
       }
@@ -4595,7 +4608,10 @@ Mark Done
       renderAllViews();
     }
 
+    let taskEditReturnContactId = null;
+
     function openNewTaskModal(contactId, accountId, defaultTitle) {
+      taskEditReturnContactId = null;
       populateDropdowns();
       document.getElementById('task-form-id').value = '';
       document.getElementById('task-modal-title').innerText = defaultTitle ? `New Task: ${defaultTitle}` : 'New Task / Action Item';
@@ -4612,6 +4628,22 @@ Mark Done
       openModal('task-modal');
     }
 
+    function openEditTaskModal(taskId, returnContactId) {
+      const t = db.tasks.find(x => x.id === taskId);
+      if (!t) { alert('Task not found.'); return; }
+      populateDropdowns();
+      taskEditReturnContactId = returnContactId || null;
+      document.getElementById('task-form-id').value = t.id;
+      document.getElementById('task-modal-title').innerText = 'Edit Task / Action Item';
+      document.getElementById('task-input-title').value = t.title || '';
+      document.getElementById('task-input-priority').value = t.priority || 'Medium';
+      document.getElementById('task-input-due').value = t.due_date || '';
+      document.getElementById('task-input-contact-id').value = t.contact_id || '';
+      const tAccField = document.getElementById('task-input-account-id');
+      if (tAccField) tAccField.value = t.business_account_id || '';
+      openModal('task-modal');
+    }
+
     async function saveTaskRecord() {
       const title = document.getElementById('task-input-title').value.trim();
       if (!title) { alert('Task title is required'); return; }
@@ -4619,20 +4651,21 @@ Mark Done
       const formId = document.getElementById('task-form-id').value;
       const contactId = document.getElementById('task-input-contact-id').value || null;
       const contact = db.contacts.find(c => c.id === contactId);
-      const autoAccountId = contact ? contact.business_account_id : null;
+      const existingIdx = formId ? db.tasks.findIndex(t => t.id === formId) : -1;
+      const existing = existingIdx >= 0 ? db.tasks[existingIdx] : null;
+      const autoAccountId = contact ? contact.business_account_id : (existing ? existing.business_account_id : null);
 
       const record = {
         id: formId || (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : ('task_' + Date.now())),
         title,
-        status: 'upcoming',
+        status: existing ? existing.status : 'upcoming',
         priority: document.getElementById('task-input-priority').value || 'Medium',
         due_date: document.getElementById('task-input-due').value || null,
-        created_at: new Date().toISOString(),
+        created_at: existing ? existing.created_at : new Date().toISOString(),
         contact_id: contactId,
         business_account_id: autoAccountId
       };
 
-      const existingIdx = db.tasks.findIndex(t => t.id === record.id);
       if (existingIdx >= 0) db.tasks[existingIdx] = record;
       else db.tasks.unshift(record);
 
@@ -4646,6 +4679,11 @@ Mark Done
       }
       closeModal('task-modal');
       renderAllViews();
+      if (taskEditReturnContactId) {
+        const returnId = taskEditReturnContactId;
+        taskEditReturnContactId = null;
+        openContactProfile(returnId);
+      }
     }
 
     // Quick Note Logging Form Opener (Replaces browser prompt popup)
